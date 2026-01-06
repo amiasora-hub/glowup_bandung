@@ -2,39 +2,38 @@
 @section('title','Notifikasi')
 
 @section('content')
-@php
-  $notifications = $notifications ?? $items ?? collect();
-@endphp
-
-<div class="space-y-6">
-  <div class="gub-card">
-    <div class="gub-h2">Notifikasi</div>
-    <div class="gub-muted mt-1">Update status laporan dan informasi penting.</div>
+<div class="card-glass" style="padding:22px">
+  <div class="toolbar">
+    <div>
+      <h1 class="h1">Notifikasi</h1>
+      <p class="sub">Update status laporan dan jadwal pengangkutan.</p>
+    </div>
   </div>
 
-  @if($notifications->count() === 0)
-    <div class="gub-card text-center py-12">
-      <div class="text-2xl font-black">Belum ada notifikasi</div>
-      <div class="text-slate-600 mt-2">Kalau ada update dari admin/petugas, munculnya di sini.</div>
-    </div>
-  @else
-    <div class="space-y-4">
-      @foreach($notifications as $n)
-        @php
-          $title = data_get($n,'title') ?: 'Notifikasi';
-          $msg = data_get($n,'message') ?: data_get($n,'body') ?: '-';
-          $time = data_get($n,'created_at') ?: '-';
-        @endphp
-        <div class="gub-card flex items-start justify-between gap-4">
+  <div style="height:14px"></div>
+
+  <div class="card" style="padding:14px">
+    @forelse($notifications as $n)
+      <div class="card-glass" style="padding:14px; margin-bottom:10px">
+        <div style="display:flex; justify-content:space-between; gap:10px; align-items:flex-start">
           <div>
-            <div class="font-black text-lg">{{ $title }}</div>
-            <div class="text-slate-700 mt-1">{{ $msg }}</div>
-            <div class="text-xs text-slate-500 mt-3">{{ $time }}</div>
+            <div style="font-weight:900">{{ $n->title ?? 'Notifikasi' }}</div>
+            <div class="sub">{{ $n->message ?? '-' }}</div>
+            <div class="sub" style="font-size:13px; margin-top:6px">{{ $n->created_at }}</div>
           </div>
-          <span class="badge-info">🔔 Baru</span>
+          @if(empty($n->read_at))
+            <form method="POST" action="{{ route('warga.notifikasi.read', $n->id) }}">
+              @csrf
+              <button class="btn btn-soft" type="submit">Tandai dibaca</button>
+            </form>
+          @else
+            <span class="badge completed">Sudah dibaca</span>
+          @endif
         </div>
-      @endforeach
-    </div>
-  @endif
+      </div>
+    @empty
+      <div class="alert info">Belum ada notifikasi.</div>
+    @endforelse
+  </div>
 </div>
 @endsection

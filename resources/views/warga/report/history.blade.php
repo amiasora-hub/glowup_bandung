@@ -2,69 +2,91 @@
 @section('title','Riwayat Laporan')
 
 @section('content')
-@php
-  $reports = $reports ?? $data ?? collect();
-  $statusMeta = function($s){
-    $s = strtolower((string)$s);
-    if (str_contains($s,'pending') || str_contains($s,'menunggu')) return ['Menunggu','badge-warn'];
-    if (str_contains($s,'jadwal') || str_contains($s,'dijadwalkan')) return ['Dijadwalkan','badge-info'];
-    if (str_contains($s,'angkut') || str_contains($s,'selesai')) return ['Selesai','badge-ok'];
-    return [($s ?: '—'),'badge-gray'];
-  };
-@endphp
-
-<div class="space-y-6">
-  <div class="gub-card flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+<div class="card-glass" style="padding:22px">
+  <div class="toolbar">
     <div>
-      <div class="gub-h2">Riwayat Laporan</div>
-      <div class="gub-muted mt-1">Daftar laporan yang pernah kamu buat.</div>
+      <h1 class="h1">Riwayat Laporan</h1>
+      <p class="sub">Daftar laporan yang pernah kamu buat.</p>
     </div>
-    <a href="{{ url('/warga/lapor') }}" class="btn-primary px-6 py-4">➕ Buat Laporan</a>
+    <a class="btn btn-primary" href="{{ route('warga.lapor') }}">+ Buat Laporan Baru</a>
   </div>
 
-  <div class="gub-table-wrap">
-    <table class="gub-table">
-      <thead>
-        <tr>
-          <th class="gub-th w-[90px]">ID</th>
-          <th class="gub-th">Lokasi</th>
-          <th class="gub-th w-[160px]">Jenis</th>
-          <th class="gub-th w-[170px]">Status</th>
-          <th class="gub-th w-[210px]">Tanggal</th>
-        </tr>
-      </thead>
-      <tbody>
-        @forelse($reports as $r)
-          @php
-            $loc = data_get($r,'location_address') ?: data_get($r,'location') ?: trim((data_get($r,'lat') && data_get($r,'lng')) ? (data_get($r,'lat').', '.data_get($r,'lng')) : '');
-            $jenis = data_get($r,'waste_type') ?: data_get($r,'jenis') ?: '-';
-            $st = data_get($r,'status') ?: data_get($r,'state') ?: '-';
-            [$label,$cls] = $statusMeta($st);
-            $tgl = data_get($r,'created_at') ?: data_get($r,'tanggal') ?: '-';
-          @endphp
-          <tr class="hover:bg-white/30 transition">
-            <td class="gub-td font-extrabold">{{ data_get($r,'id','-') }}</td>
-            <td class="gub-td text-slate-800">
-              <div class="font-semibold">{{ $loc ?: '—' }}</div>
-            </td>
-            <td class="gub-td">{{ ucfirst($jenis) }}</td>
-            <td class="gub-td">
-              <span class="{{ $cls }}">{{ $label }}</span>
-            </td>
-            <td class="gub-td text-slate-700">{{ $tgl }}</td>
-          </tr>
-        @empty
+  <div style="height:14px"></div>
+
+  <div class="grid-3">
+    <div class="card stat">
+      <div>
+        <div class="k">Total Laporan</div>
+        <div class="v">{{ $total ?? ($reports->count() ?? 0) }}</div>
+      </div>
+    </div>
+    <div class="card stat">
+      <div>
+        <div class="k">Pending</div>
+        <div class="v">{{ $pending ?? 0 }}</div>
+      </div>
+    </div>
+    <div class="card stat">
+      <div>
+        <div class="k">Selesai</div>
+        <div class="v">{{ $completed ?? 0 }}</div>
+      </div>
+    </div>
+  </div>
+
+  <div style="height:14px"></div>
+
+  <div class="card" style="padding:14px">
+    <div class="toolbar" style="margin-bottom:10px">
+      <div style="font-weight:900">Daftar Laporan</div>
+      <input class="input search" id="q" placeholder="Cari lokasi / jenis / status..." />
+    </div>
+
+    <div style="overflow:auto">
+      <table class="table" id="tbl">
+        <thead>
           <tr>
-            <td colspan="5" class="gub-td">
-              <div class="py-10 text-center text-slate-600">
-                <div class="text-2xl font-black">Belum ada laporan</div>
-                <div class="mt-2">Buat laporan pertama kamu lewat tombol “Buat Laporan”.</div>
-              </div>
-            </td>
+            <th style="width:70px">ID</th>
+            <th>Lokasi</th>
+            <th style="width:140px">Jenis</th>
+            <th style="width:140px">Status</th>
+            <th style="width:190px">Tanggal</th>
           </tr>
-        @endforelse
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          @forelse($reports as $r)
+            <tr>
+              <td><b>#{{ $r->id }}</b></td>
+              <td class="muted">{{ $r->location_address ?? ($r->latitude.','.$r->longitude) }}</td>
+              <td>{{ ucfirst($r->waste_type) }}</td>
+              <td>
+                @php $st = $r->status; @endphp
+                <span class="badge {{ $st }}">
+                  {{ $st === 'pending' ? 'Menunggu' : ($st === 'scheduled' ? 'Dijadwalkan' : 'Selesai') }}
+                </span>
+              </td>
+              <td class="muted">{{ $r->created_at }}</td>
+            </tr>
+          @empty
+            <tr><td colspan="5" class="muted">Belum ada laporan.</td></tr>
+          @endforelse
+        </tbody>
+      </table>
+    </div>
   </div>
 </div>
+
+<script>
+  // client-side filter sederhana biar terasa "rapih & modern"
+  document.addEventListener('DOMContentLoaded', () => {
+    const q = document.getElementById('q');
+    const tbl = document.getElementById('tbl');
+    q.addEventListener('input', () => {
+      const term = q.value.toLowerCase();
+      [...tbl.querySelectorAll('tbody tr')].forEach(tr => {
+        tr.style.display = tr.innerText.toLowerCase().includes(term) ? '' : 'none';
+      });
+    });
+  });
+</script>
 @endsection

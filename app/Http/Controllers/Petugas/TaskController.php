@@ -4,39 +4,33 @@ namespace App\Http\Controllers\Petugas;
 
 use App\Http\Controllers\Controller;
 use App\Models\Schedule;
-use App\Models\User;
-use App\Notifications\ReportCompleted;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Notification;
 
 class TaskController extends Controller
 {
     public function index()
     {
-        $schedules = Schedule::with('report.warga')
-            ->where('officer_id', auth()->id())
-            ->latest('pickup_date')
+        $schedules = Schedule::where('petugas_id', auth()->id())
+            ->where('status', '!=', 'completed')
+            ->orderBy('pickup_date', 'asc')
             ->get();
 
         return view('petugas.task.index', compact('schedules'));
     }
 
-    public function complete(int $scheduleId)
+    public function complete(Request $request, $scheduleId)
     {
-        $schedule = Schedule::with('report.warga')->findOrFail($scheduleId);
+        $schedule = Schedule::findOrFail($scheduleId);
 
-        // status jadwal selesai
-        $schedule->update(['status' => 'completed']);
+        if ($schedule->petugas_id !== auth()->id()) {
+            abort(403);
+        }
 
-        // status laporan selesai
-        $schedule->report->update(['status' => 'completed']);
+        $schedule->update([
+            'status' => 'completed',
+            'completed_at' => now(),
+        ]);
 
-        // notifikasi ke warga & admin (sesuai use case) :contentReference[oaicite:9]{index=9}
-        $schedule->report->warga->notify(new ReportCompleted($schedule->report));
-
-        $admins = User::where('role', 'admin')->get();
-        Notification::send($admins, new ReportCompleted($schedule->report));
-
-        return redirect()->back()->with('success', 'Status berhasil diperbarui.');
+        return redirect()->route('petugas.jadwal')->with('success', 'Jadwal berhasil ditandai selesai');
     }
 }

@@ -2,16 +2,40 @@
 @section('title','Dashboard Petugas')
 
 @section('content')
-  <div class="mb-8">
-    <h1 class="text-3xl font-extrabold tracking-tight">Dashboard Petugas</h1>
-    <p class="text-muted mt-2">Lihat jadwal pengangkutan dan tandai pekerjaan selesai.</p>
+  <div class="toolbar">
+    <div>
+      <h1 class="h1">Dashboard Petugas</h1>
+      <p class="sub">Lihat jadwal pengangkutan dan tandai pekerjaan selesai.</p>
+    </div>
+    <a class="btn btn-primary" href="{{ route('petugas.jadwal') }}">Buka Jadwal</a>
   </div>
 
-  <div class="glass-soft p-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-    <div>
-      <div class="font-extrabold text-lg">Jadwal hari ini</div>
-      <div class="text-sm text-muted">Semua tugas pengangkutan yang ditugaskan ke kamu.</div>
+  <div style="height:14px"></div>
+
+  <div class="grid-3">
+    <div class="card stat">
+      <div>
+        <div class="k">Tugas Aktif</div>
+        <div class="v">{{ $active ?? 0 }}</div>
+        <div class="sub">Jadwal yang harus dikerjakan.</div>
+      </div>
+      <div class="icon">⏱</div>
     </div>
-    <a class="btn-primary" href="{{ route('petugas.jadwal') }}">Buka Jadwal</a>
+    <div class="card stat">
+      <div>
+        <div class="k">Selesai Hari Ini</div>
+        <div class="v">{{ $doneToday ?? 0 }}</div>
+        <div class="sub">Sudah selesai ditandai.</div>
+      </div>
+      <div class="icon">✓</div>
+    </div>
+    <div class="card stat">
+      <div>
+        <div class="k">Total Selesai</div>
+        <div class="v">{{ $done ?? 0 }}</div>
+        <div class="sub">Akumulasi tugas selesai.</div>
+      </div>
+      <div class="icon">#</div>
+    </div>
   </div>
 @endsection

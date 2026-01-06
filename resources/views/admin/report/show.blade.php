@@ -1,86 +1,109 @@
 @extends('layouts.admin')
-@section('title', 'Detail Laporan')
+@section('title','Detail Laporan')
+
+@push('head')
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    #map{height:320px;border-radius:16px;overflow:hidden}
+  </style>
+@endpush
 
 @section('content')
-<div class="mb-6 flex items-start justify-between gap-4">
-  <div>
-    <h1 class="text-3xl font-extrabold tracking-tight">Detail Laporan #{{ $report->id }}</h1>
-    <p class="text-slate-500 mt-1">Cek informasi laporan warga & buat jadwal pick up.</p>
+  <div class="toolbar">
+    <div>
+      <h1 class="h1">Detail Laporan</h1>
+      <p class="sub">Verifikasi data laporan & buat jadwal pengangkutan.</p>
+    </div>
+    <a class="btn btn-soft" href="{{ route('admin.laporan') }}">← Kembali</a>
   </div>
 
-  <a href="{{ route('admin.laporan') }}" class="glass-btn btn-ghost">← Kembali</a>
-</div>
+  <div style="height:14px"></div>
 
-<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-  {{-- LEFT: PHOTO + META --}}
-  <div class="lg:col-span-2 space-y-6">
-    <div class="glass glass-card">
-      <div class="flex items-center justify-between mb-4">
-        <div class="font-extrabold text-lg">Bukti Foto</div>
-        <x-status-badge :value="$report->status ?? 'pending'" />
+  @php
+    $st = $report->status;
+    $statusText = $st==='pending' ? 'Menunggu' : ($st==='scheduled' ? 'Dijadwalkan' : 'Selesai');
+  @endphp
+
+  <div class="grid-3">
+    <div class="card" style="padding:14px; grid-column: span 2">
+      <div style="display:flex; justify-content:space-between; gap:10px; align-items:flex-start">
+        <div>
+          <div style="font-weight:900; font-size:18px">Informasi Laporan</div>
+          <div class="sub">ID: #{{ $report->id }}</div>
+        </div>
+        <span class="badge {{ $st }}">{{ $statusText }}</span>
       </div>
+
+      <div style="height:10px"></div>
+
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px">
+        <div class="card-glass" style="padding:12px">
+          <div class="sub">Pelapor</div>
+          <div style="font-weight:900">{{ $report->user->name ?? '-' }}</div>
+          <div class="sub">{{ $report->user->email ?? '-' }}</div>
+        </div>
+        <div class="card-glass" style="padding:12px">
+          <div class="sub">Jenis Sampah</div>
+          <div style="font-weight:900">{{ ucfirst($report->waste_type) }}</div>
+          <div class="sub">Tanggal: {{ $report->created_at }}</div>
+        </div>
+      </div>
+
+      <div style="height:10px"></div>
+
+      <div class="card-glass" style="padding:12px">
+        <div class="sub">Lokasi</div>
+        <div style="font-weight:900">{{ $report->location_address }}</div>
+        <div class="sub">Koordinat: {{ $report->latitude ?? '-' }}, {{ $report->longitude ?? '-' }}</div>
+      </div>
+
+      <div style="height:10px"></div>
+
+      <div class="card-glass" style="padding:12px">
+        <div class="sub">Deskripsi</div>
+        <div style="font-weight:700">{{ $report->description ?? '-' }}</div>
+      </div>
+
+      <div style="height:12px"></div>
+
+      <div class="toolbar">
+        @if($report->status === 'pending')
+          <a class="btn btn-primary" href="{{ route('admin.jadwal.create', $report->id) }}">Atur Jadwal Pengangkutan</a>
+        @else
+          <div class="alert ok" style="flex:1">Laporan sudah dijadwalkan / selesai.</div>
+        @endif
+      </div>
+    </div>
+
+    <div class="card" style="padding:14px">
+      <div style="font-weight:900; font-size:18px">Foto & Lokasi</div>
+      <div style="height:10px"></div>
 
       @if($report->photo_path)
-        <img src="{{ asset('storage/'.$report->photo_path) }}"
-             alt="Foto laporan"
-             class="w-full max-h-[480px] object-cover rounded-2xl border border-white/60">
-      @else
-        <div class="h-[320px] rounded-2xl bg-white/40 border border-white/60 grid place-items-center text-slate-500">
-          Tidak ada foto.
+        <div class="card-glass" style="padding:10px">
+          <img src="{{ asset('storage/'.$report->photo_path) }}" alt="Foto sampah" style="border-radius:14px">
         </div>
+        <div style="height:10px"></div>
       @endif
-    </div>
 
-    <div class="glass glass-card">
-      <div class="font-extrabold text-lg mb-3">Deskripsi</div>
-      <div class="text-slate-700 leading-relaxed">
-        {{ $report->description ?: '-' }}
-      </div>
-    </div>
-  </div>
+      <div id="map"></div>
+      <div style="height:10px"></div>
 
-  {{-- RIGHT: DETAILS + ACTION --}}
-  <div class="space-y-6">
-    <div class="glass glass-card">
-      <div class="font-extrabold text-lg mb-4">Informasi Laporan</div>
-
-      <div class="space-y-3 text-sm">
-        <div>
-          <div class="text-slate-500">Pelapor</div>
-          <div class="font-bold">{{ optional($report->warga)->name ?? '-' }}</div>
-          <div class="text-xs text-slate-500">{{ optional($report->warga)->email ?? '-' }}</div>
-        </div>
-
-        <div class="pt-2 border-t border-white/50">
-          <div class="text-slate-500">Lokasi</div>
-          <div class="font-bold text-slate-800">{{ $report->location_address ?? '-' }}</div>
-        </div>
-
-        <div class="pt-2 border-t border-white/50">
-          <div class="text-slate-500">Jenis Sampah</div>
-          <div class="font-bold">{{ ucfirst($report->waste_type ?? '-') }}</div>
-        </div>
-
-        <div class="pt-2 border-t border-white/50">
-          <div class="text-slate-500">Tanggal Laporan</div>
-          <div class="font-bold">
-            {{ $report->created_at ? $report->created_at->format('Y-m-d H:i') : '-' }}
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div class="glass glass-card">
-      <div class="font-extrabold text-lg mb-2">Aksi Admin</div>
-      <p class="text-sm text-slate-500 mb-4">
-        Buat jadwal pick up untuk laporan ini (sesuai flow).
-      </p>
-
-      <a href="{{ route('admin.jadwal.create', $report->id) }}"
-         class="glass-btn btn-primary inline-block w-full text-center">
-        Buat Jadwal Pick Up →
+      <a class="btn btn-soft" target="_blank"
+         href="https://www.google.com/maps?q={{ $report->latitude }},{{ $report->longitude }}">
+        Buka di Google Maps
       </a>
     </div>
   </div>
-</div>
 @endsection
+
+@push('scripts')
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+  const lat = {{ $report->latitude ?? -6.9175 }};
+  const lng = {{ $report->longitude ?? 107.6191 }};
+  const map = L.map('map').setView([lat,lng], 15);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19}).addTo(map);
+  L.marker([lat,lng]).addTo(map);
+</script>
+@endpush

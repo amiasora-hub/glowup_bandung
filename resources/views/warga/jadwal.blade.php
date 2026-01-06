@@ -2,152 +2,90 @@
 @section('title','Jadwal Pick Up')
 
 @section('content')
-@php
-  /**
-   * $weeklySchedule format yang diharapkan:
-   * [
-   *   ['day'=>'Senin', 'windows'=>[['08:00','10:00'], ['13:00','15:00']], 'type'=>'Organik', 'area'=>'Kota Bandung'],
-   *   ...
-   * ]
-   *
-   * Kalau controller belum ngirim, kita isi default biar halaman gak kosong.
-   */
-  $weeklySchedule = $weeklySchedule ?? [
-    ['day'=>'Senin',  'windows'=>[['08:00','10:00'], ['13:00','15:00']], 'type'=>'Organik',     'area'=>'Kota Bandung', 'status'=>'Tersedia'],
-    ['day'=>'Selasa', 'windows'=>[['08:00','10:00']],                  'type'=>'Anorganik',   'area'=>'Kota Bandung', 'status'=>'Tersedia'],
-    ['day'=>'Rabu',   'windows'=>[['08:00','10:00'], ['14:00','16:00']], 'type'=>'Campuran',   'area'=>'Kota Bandung', 'status'=>'Tersedia'],
-    ['day'=>'Kamis',  'windows'=>[['09:00','11:00']],                  'type'=>'Organik',     'area'=>'Kota Bandung', 'status'=>'Tersedia'],
-    ['day'=>'Jumat',  'windows'=>[['08:00','10:00']],                  'type'=>'Anorganik',   'area'=>'Kota Bandung', 'status'=>'Tersedia'],
-    ['day'=>'Sabtu',  'windows'=>[['08:00','11:00']],                  'type'=>'Semua Jenis', 'area'=>'Kota Bandung', 'status'=>'Tersedia'],
-    ['day'=>'Minggu', 'windows'=>[['09:00','11:00']],                  'type'=>'Organik',     'area'=>'Kota Bandung', 'status'=>'Libur'],
-  ];
-
-  $activeType = request('type','Semua Jenis');
-
-  $badgeClass = function($status){
-    $s = strtolower((string)$status);
-    if (str_contains($s,'libur')) return 'badge-gray';
-    return 'badge-info';
-  };
-
-  $todayName = function(){
-    // mapping hari Indonesia
-    $map = [
-      'Monday'=>'Senin','Tuesday'=>'Selasa','Wednesday'=>'Rabu',
-      'Thursday'=>'Kamis','Friday'=>'Jumat','Saturday'=>'Sabtu','Sunday'=>'Minggu'
-    ];
-    return $map[date('l')] ?? date('l');
-  };
-
-  $today = $todayName();
-@endphp
-
-<div class="space-y-6">
-  <div class="gub-card">
-    <div class="gub-h2">Jadwal Pick Up Sampah</div>
-    <div class="gub-muted mt-1">
-      Ini jadwal rutin yang disediakan admin untuk warga. Pilih hari & jam sesuai slot yang tersedia.
+<div class="card-glass" style="padding:22px">
+  <div class="toolbar">
+    <div>
+      <h1 class="h1">Jadwal Pick Up Sampah</h1>
+      <p class="sub">Jadwal pengangkutan yang disediakan untuk area Bandung.</p>
     </div>
 
-    <div class="mt-5 flex flex-col lg:flex-row lg:items-center gap-3">
-      <div class="flex items-center gap-2 flex-wrap">
-        <span class="btn-soft px-4 py-3">Filter</span>
-
-        <a href="{{ url('/warga/jadwal') }}" class="btn-primary px-4 py-3">
-          Hari ini ({{ $today }})
-        </a>
-
-        <form method="GET" action="{{ url('/warga/jadwal') }}">
-          <select name="type" class="gub-select !py-3 !px-4 w-[220px]" onchange="this.form.submit()">
-            <option {{ $activeType==='Semua Jenis' ? 'selected' : '' }}>Semua Jenis</option>
-            <option {{ $activeType==='Organik' ? 'selected' : '' }}>Organik</option>
-            <option {{ $activeType==='Anorganik' ? 'selected' : '' }}>Anorganik</option>
-            <option {{ $activeType==='Campuran' ? 'selected' : '' }}>Campuran</option>
-          </select>
-        </form>
-      </div>
-
-      <div class="lg:ml-auto w-full lg:w-[420px]">
-        <input id="q" class="gub-input" placeholder="Cari hari / area / jenis...">
-      </div>
+    <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap">
+      <input class="input search" id="q" placeholder="Cari hari / jam / jenis..." />
+      <select id="jenis" style="max-width:180px">
+        <option value="">Semua Jenis</option>
+        <option value="organik">Organik</option>
+        <option value="anorganik">Anorganik</option>
+        <option value="campuran">Campuran</option>
+      </select>
     </div>
   </div>
 
-  {{-- Grid jadwal mingguan --}}
-  <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5" id="scheduleGrid">
-    @foreach($weeklySchedule as $s)
-      @php
-        $day = $s['day'] ?? '-';
-        $type = $s['type'] ?? 'Semua Jenis';
-        $area = $s['area'] ?? '—';
-        $status = $s['status'] ?? 'Tersedia';
-        $windows = $s['windows'] ?? [];
-        $isToday = ($day === $today);
+  <div style="height:14px"></div>
 
-        if ($activeType !== 'Semua Jenis' && strtolower($type) !== strtolower($activeType)) {
-          continue;
-        }
-      @endphp
+  @php
+    // FALLBACK jadwal sistem (kalau belum ada data dari DB/admin)
+    $weekly = $weekly ?? [
+      ['day'=>'Senin',  'time'=>'07:00 - 09:00', 'type'=>'Organik',    'zone'=>'Zona A'],
+      ['day'=>'Selasa', 'time'=>'07:00 - 09:00', 'type'=>'Anorganik',  'zone'=>'Zona B'],
+      ['day'=>'Rabu',   'time'=>'07:00 - 09:00', 'type'=>'Campuran',   'zone'=>'Zona C'],
+      ['day'=>'Kamis',  'time'=>'13:00 - 15:00', 'type'=>'Organik',    'zone'=>'Zona A'],
+      ['day'=>'Jumat',  'time'=>'13:00 - 15:00', 'type'=>'Anorganik',  'zone'=>'Zona B'],
+      ['day'=>'Sabtu',  'time'=>'08:00 - 10:00', 'type'=>'Campuran',   'zone'=>'Zona C'],
+      ['day'=>'Minggu', 'time'=>'08:00 - 10:00', 'type'=>'Organik',    'zone'=>'Zona A'],
+    ];
+  @endphp
 
-      <div class="gub-card {{ $isToday ? 'ring-4 ring-blue-200/60' : '' }} schedule-card"
-           data-search="{{ strtolower($day.' '.$type.' '.$area.' '.$status) }}">
-        <div class="flex items-start justify-between gap-3">
-          <div>
-            <div class="text-xl font-black">{{ $day }}</div>
-            <div class="text-slate-600 mt-1">{{ $area }}</div>
-          </div>
+  <div class="card" style="padding:14px">
+    <div style="overflow:auto">
+      <table class="table" id="tbl">
+        <thead>
+          <tr>
+            <th style="width:140px">Hari</th>
+            <th style="width:160px">Jam</th>
+            <th style="width:160px">Jenis</th>
+            <th>Zona</th>
+            <th style="width:150px">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          @foreach($weekly as $w)
+            <tr>
+              <td><b>{{ $w['day'] }}</b></td>
+              <td class="muted">{{ $w['time'] }}</td>
+              <td>{{ $w['type'] }}</td>
+              <td class="muted">{{ $w['zone'] }}</td>
+              <td><span class="badge scheduled">Tersedia</span></td>
+            </tr>
+          @endforeach
+        </tbody>
+      </table>
+    </div>
 
-          <span class="{{ $badgeClass($status) }}">
-            {{ $status }}
-          </span>
-        </div>
-
-        <div class="mt-4 flex flex-wrap gap-2">
-          <span class="badge-gray">🗑️ {{ $type }}</span>
-          @if($isToday)
-            <span class="badge-info">⭐ Hari ini</span>
-          @endif
-        </div>
-
-        <div class="mt-5">
-          <div class="text-sm font-extrabold mb-2">Slot Jam</div>
-
-          @if(strtolower($status)==='libur')
-            <div class="text-slate-600 text-sm">Tidak ada pengangkutan di hari ini.</div>
-          @else
-            <div class="flex flex-col gap-2">
-              @forelse($windows as $w)
-                @php $start = $w[0] ?? '-'; $end = $w[1] ?? '-'; @endphp
-                <div class="gub-glass px-4 py-3 rounded-2xl border border-white/60 flex items-center justify-between">
-                  <div class="font-bold">🕒 {{ $start }} – {{ $end }}</div>
-                  <a href="{{ url('/warga/lapor') }}" class="btn-soft px-4 py-2">
-                    Buat Laporan
-                  </a>
-                </div>
-              @empty
-                <div class="text-slate-600 text-sm">Slot belum diatur admin.</div>
-              @endforelse
-            </div>
-          @endif
-        </div>
-      </div>
-    @endforeach
+    <div style="margin-top:10px" class="alert info">
+      Jadwal ini adalah jadwal layanan. Jadwal aktual per laporan akan muncul pada status <b>Dijadwalkan</b>.
+    </div>
   </div>
 </div>
 
-{{-- search filter client-side --}}
 <script>
-  document.addEventListener('DOMContentLoaded', () => {
-    const q = document.getElementById('q');
-    const cards = document.querySelectorAll('.schedule-card');
+document.addEventListener('DOMContentLoaded', () => {
+  const q = document.getElementById('q');
+  const jenis = document.getElementById('jenis');
+  const tbl = document.getElementById('tbl');
 
-    q.addEventListener('input', () => {
-      const val = q.value.toLowerCase().trim();
-      cards.forEach(c => {
-        const hay = c.getAttribute('data-search') || '';
-        c.style.display = hay.includes(val) ? '' : 'none';
-      });
+  function apply(){
+    const term = q.value.toLowerCase();
+    const t = jenis.value.toLowerCase();
+    [...tbl.querySelectorAll('tbody tr')].forEach(tr => {
+      const text = tr.innerText.toLowerCase();
+      const okTerm = text.includes(term);
+      const okType = !t || text.includes(t);
+      tr.style.display = (okTerm && okType) ? '' : 'none';
     });
-  });
+  }
+
+  q.addEventListener('input', apply);
+  jenis.addEventListener('change', apply);
+});
 </script>
 @endsection

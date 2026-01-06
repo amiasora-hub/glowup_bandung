@@ -1,60 +1,82 @@
 @extends('layouts.admin')
-@section('title','Kelola Laporan')
+@section('title','Laporan Masuk')
 
 @section('content')
-<section class="gub-glass gub-card p-7">
-  <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
+  <div class="toolbar">
     <div>
-      <h1 class="text-4xl font-black tracking-tight text-slate-900">Kelola Laporan</h1>
-      <p class="mt-2 text-slate-600">Daftar laporan warga yang masuk dan siap dijadwalkan.</p>
+      <h1 class="h1">Laporan Masuk</h1>
+      <p class="sub">Daftar laporan dari warga. Buka detail untuk verifikasi & buat jadwal.</p>
     </div>
-    <a class="gub-btn" href="{{ url('/admin/jadwal') }}">Buka Jadwal</a>
+    <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap">
+      <input class="input search" id="q" placeholder="Cari nama/lokasi/jenis..." />
+      <select id="st" style="max-width:180px">
+        <option value="">Semua Status</option>
+        <option value="pending">Menunggu</option>
+        <option value="scheduled">Dijadwalkan</option>
+        <option value="completed">Selesai</option>
+      </select>
+    </div>
   </div>
 
-  @if (session('success'))
-    <div class="mt-5 gub-glass gub-card p-4" style="border-color: rgba(16,185,129,.25);">
-      <div class="font-extrabold" style="color: rgb(4,120,87);">✅ {{ session('success') }}</div>
-    </div>
-  @endif
+  <div style="height:14px"></div>
 
-  <div class="mt-6 gub-glass gub-card overflow-hidden">
-    <div class="overflow-x-auto">
-      <table class="gub-table">
+  <div class="card" style="padding:14px">
+    <div style="overflow:auto">
+      <table class="table" id="tbl">
         <thead>
           <tr>
-            <th>ID</th>
-            <th>Warga</th>
+            <th style="width:70px">ID</th>
+            <th>Pelapor</th>
             <th>Lokasi</th>
-            <th>Jenis</th>
-            <th>Status</th>
-            <th class="text-right">Aksi</th>
+            <th style="width:140px">Jenis</th>
+            <th style="width:160px">Status</th>
+            <th style="width:190px">Tanggal</th>
+            <th style="width:120px">Aksi</th>
           </tr>
         </thead>
         <tbody>
           @forelse($reports as $r)
-            <tr>
-              <td class="font-extrabold text-slate-900">#{{ $r->id }}</td>
-              <td>{{ $r->warga->name ?? '-' }}</td>
-              <td class="max-w-[380px] truncate">{{ $r->location_address }}</td>
-              <td class="font-bold">{{ ucfirst($r->waste_type) }}</td>
-              <td><x-status-badge :status="$r->status" /></td>
-              <td class="text-right">
-                <a class="gub-btn" href="{{ route('admin.laporan.show', $r->id) }}">Detail</a>
-                @if($r->status === 'pending')
-                  <a class="gub-btn gub-btn-primary ml-2" href="{{ route('admin.jadwal.create', $r->id) }}">Buat Jadwal</a>
-                @endif
+            <tr data-status="{{ $r->status }}">
+              <td><b>#{{ $r->id }}</b></td>
+              <td class="muted">{{ $r->user->name ?? '-' }}</td>
+              <td class="muted">{{ $r->location_address }}</td>
+              <td>{{ ucfirst($r->waste_type) }}</td>
+              <td>
+                <span class="badge {{ $r->status }}">
+                  {{ $r->status === 'pending' ? 'Menunggu' : ($r->status === 'scheduled' ? 'Dijadwalkan' : 'Selesai') }}
+                </span>
+              </td>
+              <td class="muted">{{ $r->created_at }}</td>
+              <td>
+                <a class="btn btn-soft" href="{{ route('admin.laporan.show',$r->id) }}">Detail</a>
               </td>
             </tr>
           @empty
-            <tr>
-              <td colspan="6" class="text-center py-10 text-slate-600">
-                Belum ada laporan masuk.
-              </td>
-            </tr>
+            <tr><td colspan="7" class="muted">Belum ada laporan.</td></tr>
           @endforelse
         </tbody>
       </table>
     </div>
   </div>
-</section>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const q = document.getElementById('q');
+  const st = document.getElementById('st');
+  const tbl = document.getElementById('tbl');
+
+  function apply(){
+    const term = (q.value || '').toLowerCase();
+    const s = (st.value || '').toLowerCase();
+    [...tbl.querySelectorAll('tbody tr')].forEach(tr => {
+      const okTerm = tr.innerText.toLowerCase().includes(term);
+      const okSt = !s || tr.dataset.status === s;
+      tr.style.display = (okTerm && okSt) ? '' : 'none';
+    });
+  }
+
+  q.addEventListener('input', apply);
+  st.addEventListener('change', apply);
+});
+</script>
 @endsection

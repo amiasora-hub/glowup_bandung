@@ -2,57 +2,108 @@
 @section('title','Jadwal Tugas')
 
 @section('content')
-  <div class="mb-6">
-    <h1 class="text-3xl font-extrabold tracking-tight">Jadwal Pengangkutan</h1>
-    <p class="text-slate-500 mt-1">Lihat lokasi & waktu pengangkutan. Tandai selesai setelah tugas beres.</p>
+  <div class="toolbar">
+    <div>
+      <h1 class="h1">Jadwal Pengumpulan Hari Ini</h1>
+      <p class="sub">Daftar tugas pengangkutan yang ditugaskan kepada Anda.</p>
+    </div>
+
+    <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap">
+      <input class="input search" id="q" placeholder="Cari lokasi / tanggal / jenis..." />
+      <select id="st" style="max-width:180px">
+        <option value="">Semua Status</option>
+        <option value="scheduled">Aktif</option>
+        <option value="completed">Selesai</option>
+      </select>
+    </div>
   </div>
 
-  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+  <div style="height:14px"></div>
+
+  <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:14px" class="task-grid">
     @forelse($schedules as $s)
-      <div class="glass glass-card">
-        <div class="flex items-start justify-between gap-4">
+      @php
+        $isDone = $s->status === 'completed';
+        $badge = $isDone ? 'completed' : 'scheduled';
+      @endphp
+
+      <div class="card" style="padding:14px" data-status="{{ $s->status }}">
+        <div style="display:flex; justify-content:space-between; gap:10px; align-items:flex-start">
           <div>
-            <div class="text-xs text-slate-500 font-bold">LOKASI</div>
-            <div class="text-lg font-extrabold leading-snug mt-1">
-              {{ $s->pickup_location ?? '-' }}
-            </div>
+            <div style="font-weight:900; font-size:16px">{{ $s->pickup_location }}</div>
+            <div class="sub">Laporan: #{{ $s->report_id }}</div>
           </div>
-
-          <x-status-badge :value="$s->status ?? 'pending'" />
+          <span class="badge {{ $badge }}">{{ $isDone ? 'Selesai' : 'Aktif' }}</span>
         </div>
 
-        <div class="mt-4 grid grid-cols-2 gap-3 text-sm">
-          <div class="glass-strong rounded-2xl p-3 border border-white/60">
-            <div class="text-slate-500 text-xs font-bold">Tanggal</div>
-            <div class="font-extrabold mt-1">{{ $s->pickup_date ?? '-' }}</div>
-          </div>
-          <div class="glass-strong rounded-2xl p-3 border border-white/60">
-            <div class="text-slate-500 text-xs font-bold">Waktu</div>
-            <div class="font-extrabold mt-1">{{ $s->pickup_time ?? '-' }}</div>
-          </div>
+        <div style="height:10px"></div>
+
+        <div class="card-glass" style="padding:12px; display:grid; gap:8px">
+          <div class="sub">Tanggal</div>
+          <div style="font-weight:900">{{ $s->pickup_date }}</div>
+
+          <div class="sub">Waktu</div>
+          <div style="font-weight:900">{{ $s->pickup_time }}</div>
+
+          <div class="sub">Jenis Sampah</div>
+          <div style="font-weight:900">{{ ucfirst($s->report->waste_type ?? '-') }}</div>
         </div>
 
-        <div class="mt-5 flex items-center justify-between gap-3">
-          <div class="text-xs text-slate-500">
-            ID Jadwal: <span class="font-bold text-slate-700">#{{ $s->id }}</span>
-          </div>
+        <div style="height:12px"></div>
 
-          @if(($s->status ?? '') !== 'selesai')
+        <div style="display:flex; gap:10px; align-items:center; justify-content:space-between">
+          <a class="btn btn-soft" target="_blank"
+             href="https://www.google.com/maps?q={{ $s->report->latitude ?? '' }},{{ $s->report->longitude ?? '' }}">
+            Lihat Maps
+          </a>
+
+          @if(!$isDone)
             <form method="POST" action="{{ route('petugas.jadwal.selesai', $s->id) }}">
               @csrf
-              <button type="submit" class="glass-btn btn-primary">
-                Tandai Selesai
-              </button>
+              <button class="btn btn-primary" type="submit">Tandai Selesai</button>
             </form>
           @else
-            <span class="text-sm font-extrabold text-emerald-700">✅ Sudah selesai</span>
+            <span class="badge completed">Sudah selesai</span>
           @endif
         </div>
       </div>
     @empty
-      <div class="glass glass-card lg:col-span-2 text-center text-slate-500 py-12">
-        Belum ada jadwal tugas.
-      </div>
+      <div class="alert info" style="grid-column:1/-1">Belum ada jadwal tugas untuk petugas.</div>
     @endforelse
   </div>
+
+<script>
+(function(){
+  const mq = window.matchMedia("(max-width: 1100px)");
+  function apply(){
+    const grid = document.querySelector(".task-grid");
+    if(!grid) return;
+    if(window.matchMedia("(max-width: 800px)").matches) grid.style.gridTemplateColumns = "1fr";
+    else if(mq.matches) grid.style.gridTemplateColumns = "1fr 1fr";
+    else grid.style.gridTemplateColumns = "repeat(3, 1fr)";
+  }
+  window.addEventListener("resize", apply);
+  apply();
+})();
+
+document.addEventListener('DOMContentLoaded', () => {
+  const q = document.getElementById('q');
+  const st = document.getElementById('st');
+  const cards = [...document.querySelectorAll('[data-status]')];
+
+  function apply(){
+    const term = (q.value || '').toLowerCase();
+    const status = (st.value || '').toLowerCase();
+
+    cards.forEach(c => {
+      const okTerm = c.innerText.toLowerCase().includes(term);
+      const okSt = !status || c.dataset.status === status;
+      c.style.display = (okTerm && okSt) ? '' : 'none';
+    });
+  }
+
+  q.addEventListener('input', apply);
+  st.addEventListener('change', apply);
+});
+</script>
 @endsection

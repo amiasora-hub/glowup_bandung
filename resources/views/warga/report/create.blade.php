@@ -1,103 +1,72 @@
 @extends('layouts.warga')
 @section('title','Lapor Sampah')
 
-@push('styles')
+@push('head')
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    #map{height:560px;border-radius:16px; overflow:hidden}
+    .mapbox{padding:14px}
+    .mini{font-size:12px;color:var(--muted)}
+  </style>
 @endpush
 
 @section('content')
-@php
-  // biar nggak error kalau controller belum ngirim apa-apa
-@endphp
-
-<div class="space-y-6">
-  <div class="gub-card">
-    <div class="gub-h2">Laporkan Sampah</div>
-    <div class="gub-muted mt-1">Pilih lokasi di peta, isi detail, lalu kirim laporan.</div>
+<div class="card-glass" style="padding:22px">
+  <div style="margin-bottom:14px">
+    <h1 class="h1">Laporkan Sampah</h1>
+    <p class="sub">Bantu menjaga kebersihan Bandung dengan melaporkan tumpukan sampah di sekitar Anda.</p>
   </div>
 
-  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-    {{-- MAP --}}
-    <div class="lg:col-span-2 gub-card p-0 overflow-hidden">
-      <div class="px-6 pt-6 pb-4 flex items-center justify-between gap-4">
-        <div>
-          <div class="font-extrabold text-slate-900">Pilih Lokasi</div>
-          <div class="text-sm text-slate-600">Klik peta untuk pasang pin. Bisa juga pakai lokasi kamu.</div>
-        </div>
-        <button type="button" id="btnMyLocation" class="btn-soft px-5 py-3">
-          📍 Gunakan lokasi saya
-        </button>
-      </div>
-
-      <div id="map" class="h-[520px] w-full"></div>
-
-      <div class="px-6 py-5 bg-white/30 border-t border-white/50">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div class="text-sm">
-            <span class="font-bold">Koordinat terpilih:</span>
-            <span id="pickedCoords" class="text-slate-700">-</span>
-          </div>
-          <div class="text-xs text-slate-600">
-            Kalau mau, kamu tetap bisa isi alamat manual di form.
-          </div>
-        </div>
+  <div style="display:grid; grid-template-columns: 1.35fr .9fr; gap:14px" class="lapor-grid">
+    <div class="card mapbox">
+      <div id="map"></div>
+      <div style="height:10px"></div>
+      <div class="alert info">
+        <b>Lokasi terpilih:</b> <span id="pickedLocationText">Klik peta untuk memilih lokasi.</span>
       </div>
     </div>
 
-    {{-- FORM --}}
-    <div class="gub-card">
-      <form method="POST" action="{{ route('warga.lapor.store') }}" enctype="multipart/form-data" class="space-y-4">
+    <div class="card" style="padding:16px">
+      <form id="reportForm" method="POST" action="{{ route('warga.lapor.store') }}" enctype="multipart/form-data">
         @csrf
 
-        <div>
-          <label class="block text-sm font-extrabold mb-2">Lokasi Sampah (Alamat / Patokan)</label>
-          <input type="text" id="location_address" name="location_address"
-                 value="{{ old('location_address') }}"
-                 class="gub-input"
-                 placeholder="Contoh: Depan minimarket, Jl. ...">
-          <div class="text-xs text-slate-600 mt-2">Klik peta untuk mengisi otomatis (kalau bisa terdeteksi).</div>
-        </div>
-
-        {{-- hidden koordinat (biar nggak ganggu UI) --}}
-        <input type="hidden" id="lat" name="lat" value="{{ old('lat') }}">
-        <input type="hidden" id="lng" name="lng" value="{{ old('lng') }}">
-
-        <div>
-          <label class="block text-sm font-extrabold mb-2">Jenis Sampah</label>
-          <select name="waste_type" class="gub-select" required>
-            <option value="">Pilih jenis sampah</option>
-            @foreach (['organik','anorganik','plastik','kertas','kaca','logam','elektronik','campuran'] as $t)
-              <option value="{{ $t }}" @selected(old('waste_type')===$t)>{{ ucfirst($t) }}</option>
-            @endforeach
-          </select>
-        </div>
-
-        <div>
-          <label class="block text-sm font-extrabold mb-2">Upload Foto (opsional)</label>
-          <input type="file" name="photo" accept="image/*" class="gub-input py-2">
-          <div class="text-xs text-slate-600 mt-2">Boleh kosong. Kalau ada foto, admin/petugas lebih cepat paham.</div>
-        </div>
-
-        <div>
-          <label class="block text-sm font-extrabold mb-2">Deskripsi</label>
-          <textarea name="description" rows="5" class="gub-textarea"
-            placeholder="Jelaskan kondisi sampah, perkiraan volume, dll.">{{ old('description') }}</textarea>
-        </div>
-
-        <button type="submit" class="btn-primary w-full py-4 text-base">
-          Kirim Laporan
-        </button>
-
-        @if ($errors->any())
-          <div class="gub-card-sm border border-rose-200/60 bg-rose-50/60 text-rose-800">
-            <div class="font-extrabold mb-2">Validasi gagal:</div>
-            <ul class="list-disc pl-5 text-sm space-y-1">
-              @foreach($errors->all() as $e)
-                <li>{{ $e }}</li>
-              @endforeach
-            </ul>
+        <div style="display:grid; gap:10px">
+          <div>
+            <label style="font-weight:800">Lokasi Sampah</label>
+            <input class="input" type="text" name="location_address" value="{{ old('location_address') }}"
+                   placeholder="Contoh: Jl. Merdeka No. 45, Bandung" required>
+            <div class="mini" style="margin-top:6px">Bisa isi manual atau klik peta.</div>
           </div>
-        @endif
+
+          <input type="hidden" id="lat" name="latitude" value="{{ old('latitude') }}">
+          <input type="hidden" id="lng" name="longitude" value="{{ old('longitude') }}">
+
+          <div>
+            <label style="font-weight:800">Jenis Sampah</label>
+            <select name="waste_type" required>
+              <option value="">Pilih jenis sampah</option>
+              @foreach (['organik','anorganik','plastik','kertas','kaca','logam','elektronik','campuran'] as $t)
+                <option value="{{ $t }}" @selected(old('waste_type')===$t)>{{ ucfirst($t) }}</option>
+              @endforeach
+            </select>
+          </div>
+
+          <div>
+            <label style="font-weight:800">Upload Foto (opsional)</label>
+            <input class="input" style="padding:10px" type="file" name="photo" accept="image/*">
+            <div class="mini" style="margin-top:6px">Foto membantu admin & petugas memverifikasi kondisi.</div>
+          </div>
+
+          <div>
+            <label style="font-weight:800">Deskripsi (opsional)</label>
+            <textarea rows="5" name="description" placeholder="Jelaskan kondisi sampah, perkiraan volume, dll.">{{ old('description') }}</textarea>
+          </div>
+
+          <button id="btnSubmit" class="btn btn-primary" type="submit" style="width:100%">Kirim Laporan</button>
+
+          <div id="formAlert"></div>
+          <ul id="formErrors" style="margin:0; padding-left:18px; color:#B91C1C"></ul>
+        </div>
       </form>
     </div>
   </div>
@@ -107,72 +76,90 @@
 @push('scripts')
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script>
-    document.addEventListener('DOMContentLoaded', () => {
-      const bandung = [-6.914744, 107.609810];
-      const map = L.map('map', { scrollWheelZoom: true }).setView(bandung, 13);
-
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        maxZoom: 19,
-        attribution: '&copy; OpenStreetMap'
-      }).addTo(map);
-
-      // Fix icon path (biar marker nggak "hilang" di beberapa setup)
-      const icon = L.icon({
-        iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
-        iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
-        shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
-        iconSize: [25, 41],
-        iconAnchor: [12, 41],
-      });
-
-      let marker = L.marker(bandung, { icon }).addTo(map);
-
-      const elAddr = document.getElementById('location_address');
-      const elLat = document.getElementById('lat');
-      const elLng = document.getElementById('lng');
-      const elPicked = document.getElementById('pickedCoords');
-
-      function setPoint(lat, lng, doReverse = true){
-        marker.setLatLng([lat, lng]);
-        elLat.value = lat.toFixed(6);
-        elLng.value = lng.toFixed(6);
-        elPicked.textContent = `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
-
-        if (doReverse){
-          // reverse geocode (kalau gagal, gapapa)
-          fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}`)
-            .then(r => r.json())
-            .then(d => {
-              if (d && d.display_name && !elAddr.value) elAddr.value = d.display_name;
-            })
-            .catch(()=>{});
-        }
+    // Responsive columns
+    (function(){
+      const mq = window.matchMedia("(max-width: 980px)");
+      function apply(){
+        const grid = document.querySelector(".lapor-grid");
+        if(!grid) return;
+        grid.style.gridTemplateColumns = mq.matches ? "1fr" : "1.35fr .9fr";
       }
+      mq.addEventListener("change", apply);
+      apply();
+    })();
 
-      // init
-      setPoint(bandung[0], bandung[1], false);
+    // Leaflet Map
+    const map = L.map('map').setView([-6.9175, 107.6191], 13); // Bandung
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap'
+    }).addTo(map);
 
-      map.on('click', (e) => {
-        elAddr.value = ''; // biar terisi dari reverse
-        setPoint(e.latlng.lat, e.latlng.lng, true);
-      });
+    let marker = null;
+    function setPicked(lat, lng){
+      document.getElementById('lat').value = lat.toFixed(7);
+      document.getElementById('lng').value = lng.toFixed(7);
+      document.getElementById('pickedLocationText').textContent = `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+    }
 
-      document.getElementById('btnMyLocation').addEventListener('click', () => {
-        if (!navigator.geolocation){
-          alert('Browser kamu tidak mendukung GPS.');
-          return;
+    map.on('click', (e) => {
+      const {lat, lng} = e.latlng;
+      if(marker) marker.remove();
+      marker = L.marker([lat,lng]).addTo(map);
+      setPicked(lat,lng);
+    });
+
+    // Async submit (anti reload, tapi tetap pakai route store kamu)
+    document.addEventListener('DOMContentLoaded', () => {
+      const form = document.getElementById('reportForm');
+      const alertBox = document.getElementById('formAlert');
+      const errorList = document.getElementById('formErrors');
+      const btn = document.getElementById('btnSubmit');
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        alertBox.innerHTML = '';
+        errorList.innerHTML = '';
+        btn.disabled = true;
+        btn.textContent = 'Mengirim...';
+
+        const token = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+        const fd = new FormData(form);
+
+        try {
+          const res = await fetch('{{ route('warga.lapor.store') }}', {
+            method: 'POST',
+            headers: { 'X-CSRF-TOKEN': token, 'Accept': 'application/json' },
+            body: fd
+          });
+
+          const data = await res.json().catch(() => ({}));
+
+          if (!res.ok) {
+            if (res.status === 422 && data.errors) {
+              Object.values(data.errors).flat().forEach(msg => {
+                const li = document.createElement('li');
+                li.textContent = msg;
+                errorList.appendChild(li);
+              });
+              alertBox.innerHTML = `<div class="alert danger">${data.message || 'Validasi gagal'}</div>`;
+            } else {
+              alertBox.innerHTML = `<div class="alert danger">${data.message || 'Terjadi error'}</div>`;
+            }
+            return;
+          }
+
+          alertBox.innerHTML = `<div class="alert ok">${data.message || 'Laporan berhasil dikirim'}</div>`;
+          form.reset();
+          document.getElementById('pickedLocationText').textContent = 'Klik peta untuk memilih lokasi.';
+          if(marker){ marker.remove(); marker=null; }
+        } catch (err) {
+          alertBox.innerHTML = `<div class="alert danger">Gagal koneksi. Coba lagi.</div>`;
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Kirim Laporan';
         }
-        navigator.geolocation.getCurrentPosition(
-          (pos) => {
-            const lat = pos.coords.latitude;
-            const lng = pos.coords.longitude;
-            elAddr.value = '';
-            map.setView([lat, lng], 16);
-            setPoint(lat, lng, true);
-          },
-          () => alert('Gagal mengambil lokasi. Pastikan izin lokasi diaktifkan.'),
-          { enableHighAccuracy: true, timeout: 10000 }
-        );
       });
     });
   </script>
