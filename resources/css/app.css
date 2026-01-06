@@ -1,0 +1,130 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* =========================================================
+   Glow Up Bandung — Glassmorphism Theme
+   ========================================================= */
+
+@layer base {
+  :root{
+    --gub-primary: 37 99 235;   /* blue-600 */
+    --gub-sky:     56 189 248;  /* sky-400 */
+    --gub-indigo:  129 140 248; /* indigo-400 */
+    --gub-violet:  167 139 250; /* violet-400 */
+    --gub-danger:  239 68 68;   /* red-500 */
+    --gub-ink:     15 23 42;    /* slate-900 */
+  }
+
+  html { scroll-behavior: smooth; }
+  body { @apply antialiased text-slate-900; }
+}
+
+@layer components {
+  /* page background */
+  .gub-bg{
+    @apply min-h-screen bg-gradient-to-br from-sky-200 via-indigo-200 to-blue-200;
+    position: relative;
+    overflow-x: hidden;
+  }
+  .gub-bg::before{
+    content:"";
+    position: absolute;
+    inset: -80px;
+    background:
+      radial-gradient(600px 300px at 15% 20%, rgba(56,189,248,.45), transparent 60%),
+      radial-gradient(700px 380px at 85% 25%, rgba(129,140,248,.45), transparent 60%),
+      radial-gradient(700px 450px at 70% 80%, rgba(167,139,250,.35), transparent 60%),
+      radial-gradient(500px 380px at 20% 85%, rgba(37,99,235,.25), transparent 60%);
+    filter: blur(18px);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .gub-shell{ @apply max-w-7xl mx-auto px-4 sm:px-6 lg:px-8; position: relative; z-index: 1; }
+
+  /* glass */
+  .gub-glass{
+    @apply rounded-3xl border border-white/60 bg-white/35 backdrop-blur-xl shadow-[0_18px_60px_rgba(2,6,23,.18)];
+  }
+  .gub-glass-strong{
+    @apply rounded-3xl border border-white/70 bg-white/45 backdrop-blur-2xl shadow-[0_18px_60px_rgba(2,6,23,.18)];
+  }
+  .gub-card{ @apply gub-glass p-6; }
+  .gub-card-sm{ @apply gub-glass px-5 py-4; }
+
+  /* typography */
+  .gub-h1{ @apply text-4xl sm:text-5xl font-black tracking-tight text-slate-900; }
+  .gub-h2{ @apply text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900; }
+  .gub-muted{ @apply text-slate-600; }
+  .gub-kicker{ @apply text-xs font-bold tracking-wide uppercase text-slate-500; }
+
+  /* navbar */
+  .gub-nav{
+    @apply gub-glass-strong px-4 sm:px-6 py-4 flex items-center justify-between gap-4;
+  }
+  .gub-brand{
+    @apply flex items-center gap-3 min-w-[210px];
+  }
+  .gub-brand-badge{
+    @apply h-12 w-12 rounded-2xl bg-blue-600 text-white flex items-center justify-center font-black shadow-lg;
+  }
+  .gub-navlinks{
+    @apply flex items-center gap-2 flex-wrap justify-center;
+  }
+  .gub-link{
+    @apply px-4 py-2 rounded-2xl font-semibold text-slate-700 hover:bg-white/50 transition;
+  }
+  .gub-link-active{
+    @apply bg-white/70 text-blue-700 shadow-[0_8px_24px_rgba(37,99,235,.18)];
+  }
+
+  /* buttons */
+  .btn{
+    @apply inline-flex items-center justify-center gap-2 rounded-2xl px-4 py-2 font-semibold transition;
+  }
+  .btn-primary{
+    @apply btn text-white bg-blue-600 hover:bg-blue-700 shadow-[0_12px_30px_rgba(37,99,235,.25)];
+  }
+  .btn-soft{
+    @apply btn bg-white/60 hover:bg-white/80 text-slate-800 border border-white/60;
+  }
+  .btn-danger{
+    @apply btn text-white bg-red-500 hover:bg-red-600 shadow-[0_12px_30px_rgba(239,68,68,.25)];
+  }
+
+  /* inputs */
+  .gub-input{
+    @apply w-full rounded-2xl border border-white/60 bg-white/55 px-4 py-3 outline-none
+           focus:ring-4 focus:ring-blue-200/70 focus:border-white/70;
+  }
+  .gub-select{
+    @apply w-full rounded-2xl border border-white/60 bg-white/55 px-4 py-3 outline-none
+           focus:ring-4 focus:ring-blue-200/70 focus:border-white/70;
+  }
+  .gub-textarea{
+    @apply w-full rounded-2xl border border-white/60 bg-white/55 px-4 py-3 outline-none
+           focus:ring-4 focus:ring-blue-200/70 focus:border-white/70;
+  }
+
+  /* table */
+  .gub-table-wrap{ @apply gub-glass overflow-hidden; }
+  .gub-table{ @apply w-full text-sm; }
+  .gub-th{ @apply text-left text-slate-600 font-bold px-5 py-4 bg-white/35; }
+  .gub-td{ @apply px-5 py-4 border-t border-white/50; }
+
+  /* badges */
+  .badge{ @apply inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-bold; }
+  .badge-warn{ @apply badge bg-amber-100/80 text-amber-700 border border-amber-200/70; }
+  .badge-info{ @apply badge bg-blue-100/80 text-blue-700 border border-blue-200/70; }
+  .badge-ok{ @apply badge bg-emerald-100/80 text-emerald-700 border border-emerald-200/70; }
+  .badge-gray{ @apply badge bg-slate-100/80 text-slate-700 border border-slate-200/70; }
+
+  /* stat card */
+  .gub-stat{
+    @apply gub-glass p-6 flex items-center justify-between gap-4;
+  }
+  .gub-stat-icon{
+    @apply h-12 w-12 rounded-2xl flex items-center justify-center border border-white/60 bg-white/45;
+  }
+}
