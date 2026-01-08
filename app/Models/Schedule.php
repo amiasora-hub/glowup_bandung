@@ -20,7 +20,7 @@ class Schedule extends Model
         return $this->belongsTo(Report::class);
     }
 
-    public function petugas()
+    public function officer()
     {
         return $this->belongsTo(User::class, 'officer_id');
     }

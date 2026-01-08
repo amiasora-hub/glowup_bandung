@@ -10,9 +10,11 @@ class TaskController extends Controller
 {
     public function index()
     {
-        $schedules = Schedule::where('petugas_id', auth()->id())
+        $schedules = Schedule::with(['report.user'])
+            ->where('officer_id', auth()->id()) // FIX: dari petugas_id -> officer_id
             ->where('status', '!=', 'completed')
             ->orderBy('pickup_date', 'asc')
+            ->orderBy('pickup_time', 'asc')
             ->get();
 
         return view('petugas.task.index', compact('schedules'));
@@ -20,17 +22,27 @@ class TaskController extends Controller
 
     public function complete(Request $request, $scheduleId)
     {
-        $schedule = Schedule::findOrFail($scheduleId);
+        $schedule = Schedule::with('report')->findOrFail($scheduleId);
 
-        if ($schedule->petugas_id !== auth()->id()) {
-            abort(403);
+        // FIX: dari petugas_id -> officer_id
+        if ((int) $schedule->officer_id !== (int) auth()->id()) {
+            abort(403, 'Tidak boleh mengubah jadwal petugas lain.');
         }
 
+        // Update status jadwal
         $schedule->update([
             'status' => 'completed',
-            'completed_at' => now(),
         ]);
 
-        return redirect()->route('petugas.jadwal')->with('success', 'Jadwal berhasil ditandai selesai');
+        // Update status laporan terkait
+        if ($schedule->report) {
+            $schedule->report->update([
+                'status' => 'completed',
+            ]);
+        }
+
+        return redirect()
+            ->route('petugas.jadwal')
+            ->with('success', 'Tugas berhasil ditandai selesai.');
     }
 }

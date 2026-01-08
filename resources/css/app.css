@@ -1,4 +1,7 @@
 /* Glow Up Bandung - Unified UI System (Glass + Clean) */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
 
 :root{
   --bg1:#F6FBFF;
@@ -332,4 +335,30 @@ img{max-width:100%;display:block}
   text-align:center;
   font-size:13px;
   padding:20px 0 0 0;
+}
+.sidebar-user{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  padding:14px;
+}
+
+.sidebar-user__logout{
+  margin:0;              /* penting biar form gak melebar aneh */
+  display:flex;
+}
+
+.sidebar-user__logout button{
+  cursor:pointer;
+}
+
+.side-links a{
+  position:relative;
+  z-index:2;            /* pastiin link menang layering */
+}
+
+.sidebar-user{
+  position:relative;
+  z-index:1;
 }

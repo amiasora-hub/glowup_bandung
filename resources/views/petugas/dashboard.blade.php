@@ -19,7 +19,6 @@
         <div class="v">{{ $active ?? 0 }}</div>
         <div class="sub">Jadwal yang harus dikerjakan.</div>
       </div>
-      <div class="icon">⏱</div>
     </div>
     <div class="card stat">
       <div>
@@ -27,7 +26,6 @@
         <div class="v">{{ $doneToday ?? 0 }}</div>
         <div class="sub">Sudah selesai ditandai.</div>
       </div>
-      <div class="icon">✓</div>
     </div>
     <div class="card stat">
       <div>
@@ -35,7 +33,6 @@
         <div class="v">{{ $done ?? 0 }}</div>
         <div class="sub">Akumulasi tugas selesai.</div>
       </div>
-      <div class="icon">#</div>
     </div>
   </div>
 @endsection

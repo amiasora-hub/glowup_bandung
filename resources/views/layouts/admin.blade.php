@@ -23,7 +23,7 @@
         <div class="side-links">
           <a class="{{ request()->routeIs('admin.dashboard') ? 'active':'' }}" href="{{ route('admin.dashboard') }}">Dashboard</a>
           <a class="{{ request()->routeIs('admin.laporan*') ? 'active':'' }}" href="{{ route('admin.laporan') }}">Laporan Masuk</a>
-          <a class="{{ request()->routeIs('admin.jadwal.*') ? 'active':'' }}" href="{{ route('admin.laporan') }}">Jadwal Pengangkutan</a>
+          <a class="{{ request()->routeIs('admin.jadwal.*') ? 'active':'' }}" href="{{ route('admin.jadwal') }}">Jadwal Pengangkutan</a>
         </div>
 
         <div style="margin-top:14px" class="card-glass" aria-label="user">

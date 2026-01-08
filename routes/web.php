@@ -47,6 +47,11 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
 
     Route::get('/admin/jadwal/{reportId}/buat', [AdminScheduleController::class, 'create'])->name('admin.jadwal.create');
     Route::post('/admin/jadwal/{reportId}/buat', [AdminScheduleController::class, 'store'])->name('admin.jadwal.store');
+    Route::get('/admin/jadwal', [AdminScheduleController::class, 'index'])->name('admin.jadwal');
+    Route::get('/admin/jadwal', function () {
+    return view('admin.schedule.index');
+})->name('admin.jadwal');
+
 });
 
 Route::middleware(['auth', 'role:petugas'])->group(function () {
